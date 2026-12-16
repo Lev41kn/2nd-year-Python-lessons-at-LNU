@@ -1,0 +1,8 @@
+ALLOW | 192.168.1.50 -> 10.0.0.5 | TCP | 80:80 | Priority: 10
+ALLOW | 192.168.1.50 -> 10.0.0.5 | TCP | 443:443 | Priority: 20
+BLOCK | 10.0.0.99 -> ANY | UDP | 53:53 | Priority: 5
+ALLOW | 192.168.1.0/24 -> ANY | ICMP | 0:65535 | Priority: 50
+BLOCK | 999.168.1.1 -> ANY | TCP | 22:22 | Priority: 15
+ALLOW | 172.16.0.10 -> 10.0.0.2 | UDP | 1000:2000 | Priority: 30
+INVALID_LINE_WITHOUT_PIPES
+BLOCK | ANY -> ANY | TCP | 23:23 | Priority: 100

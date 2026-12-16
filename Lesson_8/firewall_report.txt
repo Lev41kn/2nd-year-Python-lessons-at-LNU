@@ -1,0 +1,7 @@
+ЗВІТ РОБОТИ FIREWALL
+============================================================
+[Prio 5] BLOCK UDP 10.0.0.99 -> ANY (Ports: 53-53) | Hits: 1 | Спрацювань (hit_count): 1
+[Prio 10] ALLOW TCP 192.168.1.50 -> 10.0.0.5 (Ports: 80-443) | Hits: 2 | Спрацювань (hit_count): 2
+[Prio 30] ALLOW UDP 172.16.0.10 -> 10.0.0.2 (Ports: 1000-2000) | Hits: 1 | Спрацювань (hit_count): 1
+[Prio 50] ALLOW ICMP 192.168.1.0/24 -> ANY (Ports: 0-65535) | Hits: 1 | Спрацювань (hit_count): 1
+[Prio 100] BLOCK TCP ANY -> ANY (Ports: 23-23) | Hits: 0 | Спрацювань (hit_count): 0

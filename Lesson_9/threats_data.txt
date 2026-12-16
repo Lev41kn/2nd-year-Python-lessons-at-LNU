@@ -1,0 +1,6 @@
+WannaCry; 2017; Lazarus Group; Ransomware; SMB Exploit; Windows; 9.8; 340.5; 150000
+Log4Shell; 2021; Unknown; RCE; JNDI Injection; Web-додатки; 10.0; 12.4; 250000
+Pegasus; 2016; NSO Group; Spyware; Zero-Click; iOS/Android; 9.8; 512.0; 1000000
+SQLi-Bank; 2023; FIN7; Data Breach; SQL Injection; Web-додатки; 8.6; 4.2; 45000
+PhishDrop; 2024; APT28; Spyware; Phishing; Windows; 7.5; 85.0; 30000
+DirtyPipe; 2022; Max Kellermann; PrivEsc; Buffer Overflow; Linux; 7.8; 18.0; 60000

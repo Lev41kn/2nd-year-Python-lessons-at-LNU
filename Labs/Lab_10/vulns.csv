@@ -1,0 +1,8 @@
+vuln_type; vuln_id; asset_name; cvss_score; patched; endpoint; auth_required; owasp_category; package_name; installed_version; fixed_version
+BaseVuln; VULN-101; db-prod-01; 7.5; False;;;;;;
+WebVuln; VULN-102; portal-web; 9.1; False; /api/v1/login; False; A01:Broken Access Control;;;
+DependencyVuln; VULN-103; billing-service; 8.2; False;;;; openssl; 1.1.1k; 1.1.1w
+WebVuln; VULN-104; portal-web; 6.5; True; /admin/settings; True; A03:Injection;;;
+DependencyVuln; VULN-105; auth-worker; 9.8; False;;;; log4j-core; 2.14.1; 2.17.1
+UnknownType; VULN-999; test-srv; 5.0; False;;;;;;
+BaseVuln; VULN-998; test-srv; 15.5; False;;;;;;

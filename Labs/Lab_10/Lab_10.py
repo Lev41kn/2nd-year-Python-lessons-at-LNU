@@ -81,7 +81,9 @@ class WebVuln(BaseVuln):
     ):
         super().__init__(vuln_id, asset_name, cvss_score, patched)
         self.endpoint = endpoint.strip()
-        self.auth_required = bool(auth_required)
+        if not isinstance(auth_required, bool):
+            raise TypeError("auth_required має бути значенням типу bool.")
+        self.auth_required = auth_required
         self.owasp_category = owasp_category.strip()
 
     @property
@@ -204,57 +206,71 @@ class VulnInventory:
         return VulnInventory(self._items + other._items)
 
     def load_from_csv(self, filepath: str) -> None:
-        with open(filepath, "r", encoding="utf-8", newline="") as f:
-            reader = csv.DictReader(f)
-            for row_num, row in enumerate(reader, 2):
-                try:
-                    v_type = (row.get("vuln_type") or "").strip()
-                    v_id = (row.get("vuln_id") or "").strip()
-                    asset = (row.get("asset_name") or "").strip()
-                    cvss = float(row.get("cvss_score", ""))
-                    patched = (row.get("patched") or "False").strip().lower() == "true"
+        try:
+            with open(filepath, "r", encoding="utf-8", newline="") as f:
+                reader = csv.DictReader(f, delimiter=";", skipinitialspace=True)
+                for row_num, row in enumerate(reader, 2):
+                    try:
+                        v_type = (row.get("vuln_type") or "").strip()
+                        v_id = (row.get("vuln_id") or "").strip()
+                        asset = (row.get("asset_name") or "").strip()
+                        cvss = float(row.get("cvss_score", ""))
+                        patched = (row.get("patched") or "False").strip().lower() == "true"
 
-                    if v_type == "BaseVuln":
-                        obj = BaseVuln(v_id, asset, cvss, patched)
-                    elif v_type == "WebVuln":
-                        auth = (row.get("auth_required") or "True").strip().lower() == "true"
-                        obj = WebVuln(
-                            v_id,
-                            asset,
-                            cvss,
-                            row.get("endpoint", "/"),
-                            auth,
-                            row.get("owasp_category", "Unknown"),
-                            patched,
-                        )
-                    elif v_type == "DependencyVuln":
-                        fixed = (row.get("fixed_version") or "").strip() or None
-                        obj = DependencyVuln(
-                            v_id,
-                            asset,
-                            cvss,
-                            row.get("package_name", "unknown"),
-                            row.get("installed_version", "0.0"),
-                            fixed,
-                            patched,
-                        )
-                    else:
-                        raise ValueError(f"Невідомий тип вразливості: '{v_type}'")
+                        if v_type == "BaseVuln":
+                            obj = BaseVuln(v_id, asset, cvss, patched)
+                        elif v_type == "WebVuln":
+                            auth = (row.get("auth_required") or "True").strip().lower() == "true"
+                            obj = WebVuln(
+                                v_id,
+                                asset,
+                                cvss,
+                                row.get("endpoint", "/"),
+                                auth,
+                                row.get("owasp_category", "Unknown"),
+                                patched,
+                            )
+                        elif v_type == "DependencyVuln":
+                            fixed = (row.get("fixed_version") or "").strip() or None
+                            obj = DependencyVuln(
+                                v_id,
+                                asset,
+                                cvss,
+                                row.get("package_name", "unknown"),
+                                row.get("installed_version", "0.0"),
+                                fixed,
+                                patched,
+                            )
+                        else:
+                            raise ValueError(f"Невідомий тип вразливості: '{v_type}'")
 
-                    self._items.append(obj)
-                except Exception as e:
-                    print(f"[ПОПЕРЕДЖЕННЯ CSV] Рядок {row_num} пропущено: {e}")
+                        self._items.append(obj)
+                    except (ValueError, TypeError, KeyError) as e:
+                        print(f"[ПОПЕРЕДЖЕННЯ CSV] Рядок {row_num} пропущено: {e}")
+        except (OSError, UnicodeDecodeError, csv.Error) as e:
+            print(f"[ПОМИЛКА CSV] Не вдалося прочитати '{filepath}': {e}")
 
     def save_to_json(self, filepath: str) -> None:
         data = [item.to_dict() for item in self._items]
         with open(filepath, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=4)
     def load_from_json(self, filepath: str) -> None:
-        with open(filepath, "r", encoding="utf-8") as f:
-            data = json.load(f)
+        try:
+            with open(filepath, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
+            print(f"[ПОМИЛКА JSON] Не вдалося прочитати '{filepath}': {e}")
+            return
+
+        if not isinstance(data, list):
+            print("[ПОМИЛКА JSON] Очікувався JSON-масив записів.")
+            return
+
         self._items.clear()
         for idx, entry in enumerate(data):
             try:
+                if not isinstance(entry, dict):
+                    raise TypeError("Запис JSON має бути словником.")
                 v_type = entry.get("vuln_type")
                 if v_type == "BaseVuln":
                     obj = BaseVuln(entry["vuln_id"], entry["asset_name"], entry["cvss_score"], entry["patched"])
@@ -281,7 +297,7 @@ class VulnInventory:
                 else:
                     raise ValueError(f"Невідомий vuln_type у JSON: {v_type}")
                 self._items.append(obj)
-            except Exception as e:
+            except (ValueError, TypeError, KeyError) as e:
                 print(f"[ПОПЕРЕДЖЕННЯ JSON] Запис #{idx} пропущено: {e}")
     def filter_vulns(
         self,
@@ -316,20 +332,45 @@ class VulnInventory:
     def count_by_type(self) -> dict[str, int]:
         return dict(Counter(item.__class__.__name__ for item in self._items))
 
+    def print_table(self) -> None:
+        if not self._items:
+            print("Записи відсутні.")
+            return
+
+        print(
+            f"{'Тип':<16} {'ID':<12} {'Актив':<18} {'CVSS':>5} "
+            f"{'Пріоритет':>10} {'Статус':<8} {'Додатково':<48}"
+        )
+        print("-" * 125)
+        for item in self._items:
+            if isinstance(item, WebVuln):
+                details = f"{item.endpoint}; auth={item.auth_required}; {item.owasp_category}"
+            elif isinstance(item, DependencyVuln):
+                fixed = item.fixed_version if item.fixed_version else "немає"
+                details = f"{item.package_name}; {item.installed_version} -> {fixed}"
+            else:
+                details = "-"
+            status = "PATCHED" if item.patched else "ACTIVE"
+            print(
+                f"{item.__class__.__name__:<16} {item.vuln_id:<12} "
+                f"{item.asset_name:<18} {item.cvss_score:>5.1f} "
+                f"{item.remediation_priority:>10.1f} {status:<8} {details:<48}"
+            )
+
 
 def create_sample_csv(filepath: str) -> None:
     rows = [
-        ["vuln_type", "vuln_id", "asset_name", "cvss_score", "patched", "endpoint", "auth_required", "owasp_category", "package_name", "installed_version", "fixed_version"],
-        ["BaseVuln", "VULN-101", "db-prod-01", "7.5", "False", "", "", "", "", "", ""],
-        ["WebVuln", "VULN-102", "portal-web", "9.1", "False", "/api/v1/login", "False", "A01:Broken Access Control", "", "", ""],
-        ["DependencyVuln", "VULN-103", "billing-service", "8.2", "False", "", "", "", "openssl", "1.1.1k", "1.1.1w"],
-        ["WebVuln", "VULN-104", "portal-web", "6.5", "True", "/admin/settings", "True", "A03:Injection", "", "", ""],
-        ["DependencyVuln", "VULN-105", "auth-worker", "9.8", "False", "", "", "", "log4j-core", "2.14.1", "2.17.1"],
-        ["UnknownType", "VULN-999", "test-srv", "5.0", "False", "", "", "", "", "", ""],  
-        ["BaseVuln", "VULN-998", "test-srv", "15.5", "False", "", "", "", "", "", ""],  
+        ["vuln_type", " vuln_id", " asset_name", " cvss_score", " patched", " endpoint", " auth_required", " owasp_category", " package_name", " installed_version", " fixed_version"],
+        ["BaseVuln", " VULN-101", " db-prod-01", " 7.5", " False", "", "", "", "", "", ""],
+        ["WebVuln", " VULN-102", " portal-web", " 9.1", " False", " /api/v1/login", " False", " A01:Broken Access Control", "", "", ""],
+        ["DependencyVuln", " VULN-103", " billing-service", " 8.2", " False", "", "", "", " openssl", " 1.1.1k", " 1.1.1w"],
+        ["WebVuln", " VULN-104", " portal-web", " 6.5", " True", " /admin/settings", " True", " A03:Injection", "", "", ""],
+        ["DependencyVuln", " VULN-105", " auth-worker", " 9.8", " False", "", "", "", " log4j-core", " 2.14.1", " 2.17.1"],
+        ["UnknownType", " VULN-999", " test-srv", " 5.0", " False", "", "", "", "", "", ""],
+        ["BaseVuln", " VULN-998", " test-srv", " 15.5", " False", "", "", "", "", "", ""],
     ]
     with open(filepath, "w", encoding="utf-8", newline="") as f:
-        csv.writer(f).writerows(rows)
+        csv.writer(f, delimiter=";", lineterminator="\n").writerows(rows)
 
 
 def main():
@@ -357,8 +398,7 @@ def main():
         try:
             if choice == "1":
                 print(f"\nУсього записів: {len(inventory)}")
-                for v in inventory:
-                    print(" -", v)
+                inventory.print_table()
 
             elif choice == "2":
                 vid = input("Введіть ID (наприклад, VULN-102): ").strip()
@@ -379,15 +419,13 @@ def main():
 
                 filtered = inventory.filter_vulns(min_p, unpatched, v_type)
                 print(f"\nЗнайдено {len(filtered)} записів:")
-                for v in filtered:
-                    print(" -", v)
+                filtered.print_table()
 
             elif choice == "4":
                 field = input("Поле сортування (priority / cvss / asset): ").strip().lower()
                 desc = input("За спаданням? (y/n): ").strip().lower() == "y"
                 sorted_inv = inventory.sort_by(field, desc)
-                for v in sorted_inv:
-                    print(" -", v)
+                sorted_inv.print_table()
 
             elif choice == "5":
                 print("\nСтатистика за типами класів:", inventory.count_by_type())

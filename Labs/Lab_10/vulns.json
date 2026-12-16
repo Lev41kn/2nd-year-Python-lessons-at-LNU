@@ -1,0 +1,49 @@
+[
+    {
+        "vuln_type": "BaseVuln",
+        "vuln_id": "VULN-101",
+        "asset_name": "db-prod-01",
+        "cvss_score": 7.5,
+        "patched": false
+    },
+    {
+        "vuln_type": "WebVuln",
+        "vuln_id": "VULN-102",
+        "asset_name": "portal-web",
+        "cvss_score": 9.1,
+        "patched": false,
+        "endpoint": "/api/v1/login",
+        "auth_required": false,
+        "owasp_category": "A01:Broken Access Control"
+    },
+    {
+        "vuln_type": "DependencyVuln",
+        "vuln_id": "VULN-103",
+        "asset_name": "billing-service",
+        "cvss_score": 8.2,
+        "patched": false,
+        "package_name": "openssl",
+        "installed_version": "1.1.1k",
+        "fixed_version": "1.1.1w"
+    },
+    {
+        "vuln_type": "WebVuln",
+        "vuln_id": "VULN-104",
+        "asset_name": "portal-web",
+        "cvss_score": 6.5,
+        "patched": true,
+        "endpoint": "/admin/settings",
+        "auth_required": true,
+        "owasp_category": "A03:Injection"
+    },
+    {
+        "vuln_type": "DependencyVuln",
+        "vuln_id": "VULN-105",
+        "asset_name": "auth-worker",
+        "cvss_score": 9.8,
+        "patched": false,
+        "package_name": "log4j-core",
+        "installed_version": "2.14.1",
+        "fixed_version": "2.17.1"
+    }
+]
